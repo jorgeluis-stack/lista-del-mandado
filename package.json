@@ -1,0 +1,28 @@
+{
+  "name": "lista-del-mandado",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Lista del Mandado - recetas mexicanas tradicionales con Supabase",
+  "scripts": {
+    "migrate": "node scripts/migrate.js",
+    "migrate:legacy": "node scripts/run-migration.js",
+    "migrate:pg": "node scripts/migrate.js",
+    "migrate:002": "node scripts/migrate.js --file supabase/migrations/002_api_extensions.sql",
+    "api": "node api/server.js",
+    "dev": "node api/server.js",
+    "start": "node api/server.js",
+    "seed:web": "node scripts/seed-from-web.js",
+    "seed:web:dry": "node scripts/seed-from-web.js --dry-run",
+    "seed:web:sql": "node scripts/seed-from-web.js --sql-out supabase/migrations/003_seed_scraped.sql --limit 2 --urls https://www.kiwilimon.com/receta/pollo-y-carne/mole-poblano,https://www.kiwilimon.com/receta/botanas/enchiladas-verdes",
+    "seed:web:json": "node scripts/seed-from-web.js --json-out data/scraped.json"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.112.4",
+    "axios": "^1.19.0",
+    "cheerio": "^1.2.0",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "express": "^5.2.1",
+    "pg": "^8.23.0"
+  }
+}

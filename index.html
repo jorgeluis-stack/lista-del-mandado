@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lista del Mandado — Tu semana, tu cocina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <span>Organiza tu hogar &nbsp;•&nbsp; Toda tu semana en una sola compra &nbsp;•&nbsp; Sin desperdicio</span>
+</div>
+
+ <!-- Header -->
+ <header class="header" id="header">
+   <div class="header-inner container">
+     <a class="logo" href="#">
+       <svg width="58" height="20" viewBox="0 0 58 20" fill="none"><path d="M2 12.5C8 2 28 0 42 7C30 9 14 14 2 12.5Z" fill="#111"/><text x="46" y="13" font-size="6" font-weight="900" fill="#111" letter-spacing="0.6">®</text></svg>
+       <span class="logo-text">LISTA<span class="logo-dot">.</span></span>
+     </a>
+
+     <!-- Desktop Nav -->
+     <nav class="nav" id="mainNav">
+       <ul class="nav__list">
+         <li class="nav__item"><button class="nav-link active" data-view="planner">MI SEMANA</button></li>
+         <li class="nav__item has-mega" id="catalogoParent">
+           <button class="nav-link js-mega-toggle" data-view="catalogo" aria-haspopup="true" aria-expanded="false">PLATILLOS</button>
+           <div class="nav-mega" aria-hidden="true" hidden>
+             <ul class="nav-mega__list">
+               <li class="nav-mega__item">
+                 <img src="https://images.unsplash.com/photo-1504674900244-130a0127b50d?w=400&q=80" alt="Todos">
+                 <span>TODOS</span>
+               </li>
+               <li class="nav-mega__item">
+                 <img src="https://images.unsplash.com/photo-1512621776787-c17711f7a8e1?w=400&q=80" alt="Veganos">
+                 <span>VEGANOS</span>
+               </li>
+               <li class="nav-mega__item">
+                 <img src="https://images.unsplash.com/photo-1494829399455-6b7131e99593?w=400&q=80" alt="15 min">
+                 <span>15 MIN</span>
+               </li>
+             </ul>
+           </div>
+         </li>
+         <li class="nav__item"><button class="nav-link" data-view="lista">LISTA DEL MANDADO <span class="badge" id="badgeCount">0</span></button></li>
+       </ul>
+     </nav>
+
+     <div class="header-actions">
+       <button class="icon-btn" id="btnClear" title="Limpiar semana">↺</button>
+       <button class="btn-black" id="btnPrint">IMPRIMIR LISTA</button>
+       <button class="hamburger" id="hamburger" aria-label="Abrir menú">☰</button>
+     </div>
+   </div>
+   <div class="header-sub">
+     <span>Mi cocina semanal</span>
+     <span class="sub-count" id="subCount">0 platillos • 0 ingredientes</span>
+   </div>
+ </header>
+
+ <!-- Mobile Drawer / Overlay -->
+ <div id="mobileDrawer" class="drawer" aria-hidden="true" hidden>
+   <button id="drawerClose" class="drawer-close" aria-label="Cerrar">×</button>
+   <div class="drawer-header">
+     <span class="logo-text">LISTA<span class="logo-dot">.</span></span>
+   </div>
+   <nav class="drawer-nav">
+     <ul>
+       <li><button class="nav-link" data-view="planner">MI SEMANA</button></li>
+       <li class="has-accordion">
+         <button class="nav-link js-drawer-accordion" aria-expanded="false" aria-controls="drawerSub">PLATILLOS ▾</button>
+         <ul id="drawerSub" class="drawer-submenu" hidden>
+           <li><button data-filter="all" class="nav-link">Todos</button></li>
+           <li><button data-filter="veg" class="nav-link">Veganos</button></li>
+           <li><button data-filter="time15" class="nav-link">15 min</button></li>
+         </ul>
+       </li>
+       <li><button class="nav-link" data-view="lista">LISTA DEL MANDADO <span class="badge" id="badgeCountMobile">0</span></button></li>
+     </ul>
+   </nav>
+ </div>
+ <div id="overlay" class="overlay" hidden></div>
+
+<section class="hero" id="hero">
+  <div class="hero-text">
+    <p class="hero-kicker">PARA TU HOGAR — COCINA TRANQUILA TODA LA SEMANA</p>
+    <h1>PLANIFICA.<br>COCINA.<br>DISFRUTA.</h1>
+    <p class="hero-desc">Elige desayuno, comida y cena para cada día y ajusta los ingredientes a tu gusto y a lo que hay en casa. Tu lista del mandado se arma sola, consolidando lo que se repite.</p>
+    <div class="hero-ctas">
+      <button class="btn-black large" data-view="catalogo">EXPLORAR PLATILLOS</button>
+      <button class="btn-outline large" onclick="document.getElementById('planner').scrollIntoView({behavior:'smooth'})">VER MI SEMANA</button>
+    </div>
+  </div>
+  <div class="hero-image">
+    <img src="https://images.unsplash.com/photo-1543353071-873f17a7a088?w=900&q=80" alt="Mesa con platillos">
+    <div class="hero-stat">
+      <strong id="heroCount">0</strong>
+      <span>INGREDIENTES<br>EN TU LISTA</span>
+    </div>
+  </div>
+</section>
+
+<main>
+
+<section id="view-planner" class="view active">
+  <div class="section-head">
+    <h2>MI SEMANA</h2>
+    <p>Un platillo por tiempo: desayuno, comida y cena. Cambia el que quieras y la lista se actualiza al instante.</p>
+  </div>
+  <div class="week-grid" id="planner"></div>
+  <div class="week-actions">
+    <button class="btn-outline" id="btnAutoWeek">+ COMPLETAR SEMANA AUTOMÁTICA</button>
+    <button class="btn-black" data-view="lista">VER LISTA DEL MANDADO →</button>
+  </div>
+</section>
+
+<section id="view-catalogo" class="view">
+  <div class="section-head row">
+    <div>
+      <h2>PLATILLOS</h2>
+      <p id="catalogCount">12 platillos</p>
+    </div>
+    <div class="filters">
+      <button class="chip active" data-filter="all">TODOS</button>
+      <button class="chip" data-filter="desayuno">DESAYUNO</button>
+      <button class="chip" data-filter="comida">COMIDA</button>
+      <button class="chip" data-filter="cena">CENA</button>
+      <button class="chip" data-filter="veg">VEG</button>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <label class="search-label" for="search">BUSCA TU PLATILLO</label>
+    <div class="search-bar" id="searchBar">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20L15.5 15.5"/></svg>
+      <input id="search" type="search" placeholder="Ej. enchiladas, pollo, pasta, ensalada..." autocomplete="off">
+      <button class="search-go" id="btnSearchNet" aria-label="Buscar en internet" title="Buscar en internet">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20L15.5 15.5"/></svg>
+      </button>
+    </div>
+    <p class="search-helper">Escribe el nombre del platillo o un ingrediente. Buscamos primero en tu colección y si no está, lo traemos de internet.</p>
+    <p id="searchHint" class="search-hint"></p>
+  </div>
+  <div id="pendingBanner" style="display:none;background:var(--black);color:var(--cream);padding:12px 14px;border-radius:10px;margin:12px 0;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <span id="pendingBannerText" style="font-weight:800;font-size:13px;letter-spacing:0.3px"></span>
+      <span style="font-size:11px;opacity:0.85">Toca <strong>+ ASIGNAR</strong> en el platillo que quieras — se guardará directo sin preguntar de nuevo.</span>
+    </div>
+    <button id="pendingBannerCancel" type="button" class="btn-outline small" style="background:var(--white);color:var(--black);border-color:var(--white)">✕ Cancelar</button>
+  </div>
+  <div class="catalog-grid" id="catalogGrid"></div>
+  <div id="netResultsWrap" style="display:none">
+    <div class="section-head" style="padding-top:10px">
+      <h3 style="font-family:'Bebas Neue';font-size:28px">RESULTADOS DE INTERNET</h3>
+      <p>Traídos de recetario abierto. Toca + AGREGAR para traerlo a tu colección.</p>
+    </div>
+    <div class="catalog-grid" id="netGrid"></div>
+  </div>
+  <div class="creation-cta" style="margin:18px 0 32px;background:var(--light);border:1px dashed var(--border);border-radius:14px;padding:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+    <div>
+      <h3 style="font-family:'Bebas Neue';font-size:24px;letter-spacing:0.5px">¿NO LO ENCUENTRAS?</h3>
+      <p style="font-size:13px;color:var(--grey)">Elabora tu propio platillo original desde cero con tus ingredientes.</p>
+    </div>
+    <button class="btn-black" id="btnOpenCreate">+ CREAR MI PLATILLO</button>
+  </div>
+</section>
+
+<section id="view-lista" class="view">
+  <div class="section-head row">
+    <div>
+      <h2>LISTA DEL MANDADO</h2>
+      <p>Consolidada de <strong id="listaPlatillosCount">0 platillos</strong>. Si un ingrediente se repite, se suma. Ajusta cantidades o reemplaza aquí mismo.</p>
+    </div>
+    <div class="lista-actions">
+      <button class="btn-outline small" id="btnAddExtra">+ AGREGAR EXTRA</button>
+      <button class="btn-outline small" id="btnCopy">COPIAR</button>
+      <button class="btn-outline small" id="btnShare">COMPARTIR</button>
+    </div>
+  </div>
+
+  <div class="lista-layout">
+    <div class="lista-main" id="listaMain"></div>
+    <aside class="lista-aside">
+      <div class="card summary">
+        <h3>RESUMEN</h3>
+        <div class="summary-row"><span>Platillos (21 huecos)</span><strong id="sPlatillos">0 / 21</strong></div>
+        <div class="summary-row"><span>Ingredientes únicos</span><strong id="sIngredientes">0</strong></div>
+        <div class="summary-row"><span>Pendientes por comprar</span><strong id="sPendientes">0</strong></div>
+        <div class="progress"><div id="progressBar"></div></div>
+        <button class="btn-black full" id="btnPrint2">IMPRIMIR / PDF</button>
+        <button class="btn-outline full" id="btnResetOverrides">RESTAURAR CANTIDADES</button>
+        <button class="btn-outline full" id="btnClearChecked">QUITAR MARCADOS</button>
+      </div>
+      <div class="card">
+        <h3>TIP DEL HOGAR</h3>
+        <p class="tip">Consolidamos por ti: si lunes y jueves usan “Cebolla blanca”, verás la suma total y entre paréntesis de dónde viene cada parte. Ajusta con − / + sin volver al platillo.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+</main>
+
+<dialog id="detailDialog" class="detail-dialog">
+  <div class="detail-inner" id="detailInner"></div>
+</dialog>
+
+<dialog id="dayPicker" class="picker-dialog">
+  <form method="dialog">
+    <h3 id="pickerTitle">¿Dónde lo agregamos?</h3>
+    <p id="pickerDishName" style="font-size:13px;color:var(--grey);margin:6px 0 4px;line-height:1.4"></p>
+    <div class="picker-days" id="pickerDays"></div>
+    <button class="btn-outline full" value="close" style="margin-top:12px">✕ CANCELAR</button>
+  </form>
+</dialog>
+
+<dialog id="ingredientEditor" class="editor-dialog">
+  <div class="editor-inner">
+    <div class="editor-head">
+      <h3 id="editorTitle">Editar ingredientes</h3>
+      <p id="editorSubtitle"></p>
+    </div>
+    <div id="editorList" class="editor-list"></div>
+    <div class="editor-add">
+      <input id="newIngName" placeholder="Agregar ingrediente (ej. Chile serrano)">
+      <input id="newIngQty" type="number" min="0" step="0.5" placeholder="Cant" style="width:80px">
+      <select id="newIngUnit"><option>pzas</option><option>g</option><option>ml</option><option>pza</option><option>dientes</option></select>
+      <select id="newIngCat"><option>Verduras</option><option>Proteína</option><option>Abarrotes</option><option>Lácteos</option></select>
+      <button class="btn-black small" id="btnAddIng">+ AGREGAR</button>
+    </div>
+    <div class="editor-actions">
+      <button class="btn-outline" id="btnCancelEdit">CANCELAR</button>
+      <button class="btn-black" id="btnSaveEdit">GUARDAR CAMBIOS</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="createDishDialog" class="editor-dialog" style="max-width:760px">
+  <div class="editor-inner">
+    <div class="editor-head">
+      <h3>ELABORA TU PROPIO PLATILLO</h3>
+      <p style="color:var(--grey)">Crea una receta original desde cero. Se guardará en tu colección y la podrás usar toda la semana.</p>
+    </div>
+    <div style="display:grid;gap:12px">
+      <input id="createName" placeholder="Nombre del platillo (ej. Calabacitas con elote de la abuela)" style="padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="createCat" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px"><option value="desayuno">Desayuno</option><option value="comida" selected>Comida</option><option value="cena">Cena</option></select>
+        <input id="createTiempo" placeholder="Tiempo (ej. 25 min)" value="20 min" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px">
+        <div style="display:flex;align-items:center;gap:6px;background:var(--light);border-radius:999px;padding:6px 10px">
+          <span style="font-size:12px;font-weight:700">👥</span>
+          <button type="button" class="btn-mini" id="createPorDec">−</button>
+          <span id="createPorVal" style="font-weight:800;min-width:20px;text-align:center">2</span>
+          <button type="button" class="btn-mini" id="createPorInc">+</button>
+          <span style="font-size:11px;color:var(--grey)">personas</span>
+        </div>
+      </div>
+      <input id="createImg" placeholder="URL de foto (opcional, pega link de imagen)" style="padding:10px;border:1px solid var(--border);border-radius:10px">
+      <div>
+        <h4 style="font-size:12px;letter-spacing:0.6px;margin:6px 0">INGREDIENTES</h4>
+        <div id="createIngList" class="editor-list"></div>
+        <div class="editor-add">
+          <input id="createIngName" placeholder="Ingrediente">
+          <input id="createIngQty" type="number" step="0.5" placeholder="Cant" style="width:80px">
+          <select id="createIngUnit"><option>pzas</option><option>g</option><option>ml</option><option>pza</option><option>dientes</option></select>
+          <select id="createIngCat"><option>Verduras</option><option>Proteína</option><option>Abarrotes</option><option>Lácteos</option></select>
+          <button class="btn-black small" id="btnCreateAddIng" type="button">+ AGREGAR</button>
+        </div>
+      </div>
+    </div>
+    <div class="editor-actions">
+      <button class="btn-outline" id="btnCreateCancel" type="button">CANCELAR</button>
+      <button class="btn-black" id="btnCreateSave" type="button">GUARDAR PLATILLO</button>
+    </div>
+  </div>
+</dialog>
+
+<footer class="footer">
+  <div class="footer-grid">
+    <div><strong>LISTA.</strong><p>Planifica mejor. Compra una sola vez.<br>Sin desperdicio, a tu gusto.</p></div>
+    <div><h4>HOGAR</h4><a>Cómo planificar</a><a>Consejos de conservación</a><a>Contacto</a></div>
+    <div><h4>PLATILLOS</h4><a>Todos</a><a>Veganos</a><a>15 min</a></div>
+    <div><h4>AYUDA</h4><a>Imprimir lista</a><a>Compartir</a></div>
+  </div>
+  <div class="footer-bottom">© 2026 LISTA DEL MANDADO — Hecho para tu hogar. Menos es más.</div>
+</footer>
+
+<script>
+// Configura aquí tus credenciales públicas de Supabase para modo estático (sin api/server.js)
+// Supabase Dashboard > Project Settings > API > anon public
+window.__SUPABASE_URL = "https://ujlwtpqfpjmmnbnglpuv.supabase.co"; // ej: https://abcdefgh.supabase.co
+window.__SUPABASE_ANON_KEY = "sb_publishable_druumwr1zyXdHjHeKnvCtw_R3m8jpdo"; // ej: eyJhbGci...
+// Si sirves con `npm run api`, no necesitas llenar esto: la app usará /api/recetas automáticamente
+</script>
+<script src="app.js"></script>
+</body>
+</html>
