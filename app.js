@@ -403,9 +403,9 @@ function openPickerForSlot(slotKey){
   const [day,meal]=slotKey.split("|");
   pendingDish = null;
   const picker=document.getElementById("dayPicker");
-  document.getElementById("pickerTitle").textContent = `Elige ${MEAL_LABEL[meal]} para ${day}`;
+  document.getElementById("pickerTitle").textContent = `Selecciona el platillo para ${MEAL_LABEL[meal]} de ${day}`;
   const dishNameEl=document.getElementById("pickerDishName");
-  dishNameEl.innerHTML = `Solo platillos de <strong>${MEAL_LABEL[meal]}</strong> — incluye tu colección y lo traído de internet. <br><span style="font-size:12px;color:#757575">Tip: si no ves lo que buscas, busca en mi colección o en internet.</span>`;
+  dishNameEl.innerHTML = `<strong>${MEAL_LABEL[meal]}</strong> — Filtra por nombre o ingrediente. Resultados de internet aparecen al buscar ↗. <span style="font-size:12px;color:#757575">Tip: escribe al menos 2 letras para buscar.</span>`;
   const cont=document.getElementById("pickerDays");
   cont.innerHTML="";
   cont.style.gridTemplateColumns="1fr";
@@ -417,7 +417,7 @@ function openPickerForSlot(slotKey){
 
   // --- contador ---
   const countEl = document.getElementById("pickerCount");
-  countEl.textContent = all.length + " platillos en tu colección";
+  countEl.textContent = all.length + " de tus platillos";
 
   // --- builder de botones (reutilizable) ---
   function makeDishButton(d){
@@ -455,7 +455,7 @@ function openPickerForSlot(slotKey){
     let debounce=null;
     searcher.addEventListener("input",()=>{
       const q = searcher.value.trim().toLowerCase();
-      if(!q){ renderList(list); netWrap.innerHTML=""; countEl.textContent = all.length + " platillos en tu colección"; return; }
+      if(!q){ renderList(list); netWrap.innerHTML=""; countEl.textContent = all.length + " de tus platillos"; return; }
       const filtered = all.filter(d=> d.nombre.toLowerCase().includes(q) || d.ingredientes.some(i=>i.nombre.toLowerCase().includes(q)));
       renderList(filtered);
       countEl.textContent = filtered.length + " resultado(s)";
@@ -590,14 +590,14 @@ function openPickerForSlot(slotKey){
         netGrid.appendChild(el);
       });
       netWrap.appendChild(netGrid);
-      countEl.textContent = all.length + " platillos";
+      countEl.textContent = all.length + " de tus platillos";
       // si el buscador está activo, re-render con el query
       if(searcher.value.trim()){
         const qS=searcher.value.trim().toLowerCase();
         renderList(all.filter(d=> d.nombre.toLowerCase().includes(qS) || d.ingredientes.some(i=>i.nombre.toLowerCase().includes(qS))));
       }
     }catch(e){
-      netWrap.innerHTML=`<span style="font-size:11px;color:#757575">Error al buscar en internet. Verifica conexión o usa "Crear mi platillo".</span>`;
+       netWrap.innerHTML=`<span style="font-size:11px;color:#757575">📡 Sin conexión o sin resultados. Intenta de nuevo o elige "Crear mi platillo".</span>`;
     }
   }
 
@@ -613,7 +613,7 @@ function openPickerForSlot(slotKey){
       const missing = all.filter(x=> !candidates.some(c=> c.id===x.id));
       cont.innerHTML="";
       [...candidates, ...missing].forEach(d=> cont.appendChild(makeDishButton(d)));
-      countEl.textContent = all.length + " platillos en tu colección";
+      countEl.textContent = all.length + " de tus platillos";
     });
     actions.appendChild(more);
   }
@@ -651,7 +651,7 @@ function renderCatalog(){
     }
     return true;
   });
-  document.getElementById("catalogCount").textContent = list.length+" platillos";
+    document.getElementById("catalogCount").textContent = list.length+" recetas disponibles";
   grid.innerHTML="";
   if(!list.length){
     grid.innerHTML=`<div class="empty" style="grid-column:1/-1">Sin resultados para "${search}"</div>`;
@@ -891,8 +891,7 @@ function renderLista(){
   const sPlat=document.getElementById("sPlatillos");
   const sIng=document.getElementById("sIngredientes");
   const sPen=document.getElementById("sPendientes");
-  if(sPlat) sPlat.textContent = planned.length+" / 21";
-  if(sIng) sIng.textContent = [...aggregate().map.values()].filter(v=>v.cantidad>0).length;
+  if(sPlat) sPlat.textContent = planned.length+" / 21";  if(sIng) sIng.textContent = [...aggregate().map.values()].filter(v=>v.cantidad>0).length;
   const pending = [...aggregate().map.values()].filter(v=>v.cantidad>0).length - [...checked].filter(k=>{
     const e=aggregate().map.get(k);
     return e && e.cantidad>0;
@@ -924,7 +923,7 @@ function renderAll(){
   document.getElementById("badgeCount").textContent = visible;
   document.getElementById("heroCount").textContent = visible;
   const planned=getAllSlots().length;
-  document.getElementById("subCount").textContent = planned+" platillos • "+visible+" ingredientes";
+  document.getElementById("subCount").textContent = planned+" planeados • "+visible+" ingredientes";
 }
 
 // DETAIL
@@ -1039,7 +1038,7 @@ document.getElementById("btnCopy").addEventListener("click",()=>{
     visible.forEach(i=> txt+=`• ${i.nombre} — ${formatQty(i.cantidad)} ${i.unidad}  (${i.origenes.map(o=>o.dish).join(", ")})\n`);
     txt+="\n";
   });
-  navigator.clipboard.writeText(txt).then(()=> alert("Lista copiada"));
+  navigator.clipboard.writeText(txt).then(()=> alert("📋 Lista copiada al portapapeles"));
 });
 document.getElementById("btnShare").addEventListener("click",async()=>{
   const {groups}=aggregate();
@@ -1077,7 +1076,7 @@ document.getElementById("btnAddIng").addEventListener("click",()=>{
   const cantidad=parseFloat(document.getElementById("newIngQty").value)||0;
   const unidad=document.getElementById("newIngUnit").value;
   const cat=document.getElementById("newIngCat").value;
-  if(!nombre) return alert("Escribe el ingrediente");
+  if(!nombre) return alert("📝 Ingresa el nombre del ingrediente");
   editorDraft.push({nombre, cantidad, unidad, cat});
   document.getElementById("newIngName").value=""; document.getElementById("newIngQty").value="";
   renderEditorList();
@@ -1325,16 +1324,16 @@ async function searchInternet(query){
         const fb = {...knownFb, id: 90000 + Math.floor(Math.random()*9000), origen:"sugerido"};
         // fb ya viene en español, no traducir
         netDishes.unshift(fb);
-        const langNote = shouldTranslate() ? " (mexicano + general, traducido al español)" : " (Mexican + general)";
-        hint.textContent = "✓ "+(netDishes.length-1)+" de internet"+langNote+" + 1 sugerencia para '"+query+"'";
+        const langNote = shouldTranslate() ? " (incluye auténticas mexicanas, traducidas al español)" : " (incluye Mexican)";
+        hint.textContent = "✓ "+(netDishes.length-1)+" recetas de internet"+langNote+" + 1 sugerencia para '"+query+"'"
       } else {
-        const langNote = shouldTranslate() ? " (traducido al español, incluye mexicanos)" : " (includes Mexican)";
-        hint.textContent = "✓ "+netDishes.length+" resultados de internet para '"+query+"'"+langNote;
+        const langNote = shouldTranslate() ? " (incluye auténticas mexicanas, traducidas al español)" : " (incluye Mexican)";
+        hint.textContent = "✓ "+netDishes.length+" recetas traídas de internet para '"+query+"'"+langNote
       }
     } else {
       const fb = {...knownFb, id: 90000 + Math.floor(Math.random()*9000), origen:"sugerido"};
       netDishes=[fb];
-      hint.textContent = "No está en el recetario en inglés, pero te sugerimos '"+fb.nombre+"' para '"+query+"'. Puedes editarlo y agregarlo.";
+      hint.textContent = "📡 Sin resultados de internet para '"+query+"'. Te sugerimos '"+fb.nombre+"' (editable). Puedes personalizarlo y agregarlo."
     }
     // --- Prioridad mexicana: siempre primero (BD Supabase) ---
     const priorityMexican = searchSupabaseMexican(query, 6);
@@ -1343,7 +1342,7 @@ async function searchInternet(query){
     netDishes = netDishes.filter(d=> !priorityNorms.has(normalizeForCompare(d.nombre)));
     if (priorityMexican.length) {
       const internetCount = netDishes.length;
-      hint.textContent = `✓ ${priorityMexican.length} mexicana(s) de tu BD + ${internetCount} de internet para '${query}'` + (hint.textContent.includes('sugerencia') ? ' + sugerencia' : '');
+      hint.textContent = `✓ ${priorityMexican.length} receta(s) auténticas de tu colección + ${internetCount} de internet para '${query}'`+" (listas para agregar)"
     }
     // render net grid: primero mexicanas (BD), luego internet
     const combinedForRender = [...priorityMexican.map(d=> ({...d, origen:'mexicana', _isPriorityMexican:true})), ...netDishes];
@@ -1412,7 +1411,7 @@ async function searchInternet(query){
     }));
     renderCatalog();
   }catch(e){
-    hint.textContent="Error al buscar en internet. Verifica conexión o usa 'Crear mi platillo'.";
+     hint.textContent="📡 Sin conexión o sin resultados. Intenta de nuevo o elige 'Crear mi platillo'.";
   }
 }
 
@@ -1488,7 +1487,7 @@ document.getElementById("btnCreateAddIng").addEventListener("click",()=>{
   const c=parseFloat(document.getElementById("createIngQty").value)||0;
   const u=document.getElementById("createIngUnit").value;
   const cat=document.getElementById("createIngCat").value;
-  if(!n) return alert("Escribe ingrediente");
+  if(!n) return alert("📝 Ingresa el nombre del ingrediente");
   createDraftIngs.push({nombre:n, cantidad:c||1, unidad:u, cat});
   document.getElementById("createIngName").value=""; document.getElementById("createIngQty").value="";
   renderCreateList();
@@ -1496,8 +1495,8 @@ document.getElementById("btnCreateAddIng").addEventListener("click",()=>{
 document.getElementById("btnCreateCancel").addEventListener("click",()=> document.getElementById("createDishDialog").close());
 document.getElementById("btnCreateSave").addEventListener("click",()=>{
   const nombre=document.getElementById("createName").value.trim();
-  if(!nombre) return alert("Ponle nombre a tu platillo");
-  if(!createDraftIngs.length) return alert("Agrega al menos un ingrediente");
+  if(!nombre) return alert("🍲 Asigna un nombre a tu platillo");
+  if(!createDraftIngs.length) return alert("➕ Agrega al menos un ingrediente para guardar tu platillo");
   const newDish={
     id: Date.now(),
     nombre,
