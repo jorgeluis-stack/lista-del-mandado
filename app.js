@@ -461,16 +461,27 @@ function openPickerForSlot(slotKey){
       countEl.textContent = filtered.length + " resultado(s)";
     });
 
-    // buscar en internet desde el picker
-    document.getElementById("pickerSearchNet").addEventListener("click", async ()=>{
+    // buscar en internet desde el picker (botón ↗)
+    const netBtn = document.getElementById("pickerSearchNet");
+    const doPickerNet = ()=>{ netBtn.click(); };
+    netBtn.addEventListener("click", async ()=>{
       const q = searcher.value.trim();
       if(q.length < 2){
         netWrap.innerHTML = `<span style="font-size:11px;color:#757575">Escribe al menos 2 caracteres</span>`;
         return;
       }
       netWrap.innerHTML = `<span style="font-size:11px;color:#757575">🔎 Buscando "${q}" en internet…</span>`;
-      // reutilizar la misma lógica de searchInternet pero apuntando a netWrap interno
       await runPickerSearchNet(q);
+    });
+
+    // Enter en el buscador del picker = buscar en internet (como en el buscador principal),
+    // sin dejar que el form[method=dialog] cierre el picker por submit implícito.
+    searcher.addEventListener("keydown", e=>{
+      if(e.key === "Enter"){
+        e.preventDefault();
+        e.stopPropagation();
+        doPickerNet();
+      }
     });
   }
 
@@ -551,26 +562,34 @@ function openPickerForSlot(slotKey){
 
       // agregar a netDishes (persistencia parcial) y re-render
       parsed.forEach(p=>{ netDishes.push(p); all.push(p); });
-      const withBadge = parsed.map(p=>({...p, id: p.id})); // ya parseado arriba
-      let html='<div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:6px">';
+      // limpiar resultados previos y renderizar botones reales (con listeners vivos)
+      netWrap.innerHTML="";
+      const netGrid=document.createElement("div");
+      netGrid.style.cssText="display:grid;gap:8px;margin-top:6px";
       parsed.forEach(p=>{
         const el=document.createElement("button");
         el.type="button";
         el.style.cssText="text-align:left;display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--accent);padding:10px;border-radius:10px;font-size:13px";
         el.innerHTML=`<img src="${p.img}" onerror="this.onerror=null;this.src=DEFAULT_IMG" style="width:36px;height:36px;object-fit:cover;border-radius:6px">
           <span><strong style="display:block;color:var(--accent)">${p.nombre}</strong>
-          <span style="font-size:11px;color:#757575">internet • ${p.tiempo} • ${p.porciones} pers.</span></span>`;
+          <span style="font-size:11px;color:#757575">internet · ${p.tiempo} · ${p.porciones} pers.</span></span>`;
         el.addEventListener("click",()=>{
+          if(!customDishes.find(x=>x.id===p.id)){
+            customDishes.push({...p});
+            saveCustom();
+          }
           state[day][meal]={ dishId:p.id, ingredientes:cloneIng(p.ingredientes), porciones:p.porciones };
-          // mantener en colección: marcar como custom si no proviene de supabase
-          if(!customDishes.find(x=>x.id===p.id)) { customDishes.push({...p}); saveCustom(); }
-          save(); picker.close();
+          save();
+          // re-render picker (cierra y vuelve a abrir rápido para refrescar)
+          cont.innerHTML="";
+          picker.close();
+          renderPlanner();
+          switchView("planner");
           setTimeout(()=>alert(`✓ "${p.nombre}" asignado a ${day} ${MEAL_LABEL[meal]}`),150);
         });
-        html+=el.outerHTML;
+        netGrid.appendChild(el);
       });
-      html+='</div>';
-      netWrap.innerHTML=html;
+      netWrap.appendChild(netGrid);
       countEl.textContent = all.length + " platillos";
       // si el buscador está activo, re-render con el query
       if(searcher.value.trim()){
