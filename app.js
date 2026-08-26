@@ -738,13 +738,15 @@ function openPickerForCatalog(dishId){
     return div;
   }
 
-  // helper: render un día con acordeón
-  function makeDayRow(day, open){
+  // helper: render un día con acordeón (single-open + scrollIntoView)
+  function makeDayRow(day, open, idx){
     const openSlots = MEALS.filter(m=> !state[day][m]).length;
     const hasAvailable = openSlots > 0;
+    const isToday = idx === todayIdx;
+    const dayIcon = ["🥊","🥇","🥈","🥉","🌪️","🌪️","🌪️"][idx] || "📅"; // visual día distintivo
     const summary=document.createElement("div");
     summary.className="day-toggle" + (open ? " open" : "");
-    summary.innerHTML = `<span>${day}</span><span class="toggle-mark">${open ? '▾' : '▸'} <span class="toggle-count">${hasAvailable ? openSlots + ' libre' + (openSlots>1?'s':'') : 'completo'}</span></span>`;
+    summary.innerHTML = `<span style="display:flex;align-items:center;gap:8px"><span class="day-icon">${dayIcon}</span><span class="day-name">${day}</span></span><span class="toggle-mark">${open ? '▾' : '▸'} <span class="toggle-count">${hasAvailable ? openSlots + ' libre' + (openSlots>1?'s':'') : '✓ completo'}</span></span>`;
     const body=document.createElement("div");
     body.className="day-body" + (open ? " expanded" : "");
     const meals=document.createElement("div");
@@ -753,26 +755,48 @@ function openPickerForCatalog(dishId){
     body.appendChild(meals);
 
     summary.addEventListener("click",()=>{
-      const isOpen = summary.classList.toggle("open");
-      body.classList.toggle("expanded", isOpen);
+      const wasOpen = summary.classList.contains("open");
+      // single-open: cerrar todos los demás
+      DAYS.forEach((d,i)=>{
+        const row=document.querySelector(`.day-row[data-day="${d}"]`);
+        const bd=document.querySelector(`.day-body[data-day="${d}"]`);
+        if(!row){ return; }
+        const isOpen = row.classList.contains("open");
+        if(d===day){
+          row.classList.toggle("open",!wasOpen);
+          bd.classList.toggle("expanded",!wasOpen);
+        } else {
+          row.classList.remove("open");
+          bd.classList.remove("expanded");
+        }
+      });
+      const isOpen = !wasOpen;
+      summary.classList.toggle("open",isOpen);
+      body.classList.toggle("expanded",isOpen);
       summary.querySelector(".toggle-mark").textContent = isOpen ? "▾ " : "▸ ";
       summary.querySelector(".toggle-count").textContent = hasAvailable ? (isOpen ? '' : openSlots + ' libre' + (openSlots>1?'s':'')) + (isOpen ? '' : '') : "completo";
+      // scrollIntoView para que las 3 comidas entren visibles
+      if(isOpen){ row.scrollIntoView({block:"nearest",behavior:"smooth"}); }
     });
     const row=document.createElement("div");
     row.className="day-row";
+    row.dataset.day=day;
+    body.dataset.day=day;
     row.appendChild(summary);
     row.appendChild(body);
+    if(isToday){ summary.style.borderLeft="3px solid var(--accent)"; }
     return row;
   }
 
-  // Render días: primer día con slot libre abierto
+  // Render días: primer día con slot libre abierto, hoy resaltado
+  const todayIdx = new Date().getDay()===0 ? 6 : new Date().getDay()-1;
   const firstFreeIdx = DAYS.findIndex(day => MEALS.some(m=> !state[day][m]));
-  const openIdx = firstFreeIdx === -1 ? 0 : firstFreeIdx;
+  const openIdx = firstFreeIdx === -1 ? todayIdx : firstFreeIdx;
   DAYS.forEach((day,idx)=>{
-    cont.appendChild(makeDayRow(day, idx === openIdx));
+    cont.appendChild(makeDayRow(day, idx === openIdx, idx));
   });
 
-  // Acciones al pie
+   // Acciones al pie
   const foot=document.createElement("div");
   foot.className="picker-footer";
   const gotoPlanner=document.createElement("button");
@@ -785,9 +809,7 @@ function openPickerForCatalog(dishId){
     pendingSlot = null;
     switchView("planner");
   });
-  foot.appendChild(gotoPlanner);
   cont.appendChild(foot);
-
   picker.showModal();
 }
 
