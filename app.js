@@ -403,6 +403,7 @@ function openPickerForSlot(slotKey){
   const [day,meal]=slotKey.split("|");
   pendingDish = null;
   const picker=document.getElementById("dayPicker");
+  picker.classList.remove("picker-mode-catalog");
   document.getElementById("pickerTitle").textContent = `Selecciona el platillo para ${MEAL_LABEL[meal]} de ${day}`;
   const dishNameEl=document.getElementById("pickerDishName");
   dishNameEl.innerHTML = `<strong>${MEAL_LABEL[meal]}</strong> — Filtra por nombre o ingrediente. Resultados de internet aparecen al buscar ↗. <span style="font-size:12px;color:#757575">Tip: escribe al menos 2 letras para buscar.</span>`;
@@ -705,26 +706,88 @@ function openPickerForCatalog(dishId){
   const dish = findDish(dishId);
   if(!dish) return;
   const picker=document.getElementById("dayPicker");
-  document.getElementById("pickerTitle").textContent="¿Dónde lo agregamos?";
+  picker.classList.add("picker-mode-catalog");
+  document.getElementById("pickerTitle").textContent="📅 ¿Dónde lo agregamos?";
   document.getElementById("pickerDishName").textContent=dish.nombre + " — elige día y tiempo";
   const cont=document.getElementById("pickerDays");
   cont.innerHTML="";
-  cont.style.gridTemplateColumns="repeat(2,1fr)";
-  DAYS.forEach(day=>{
-    MEALS.forEach(meal=>{
-      // only allow matching meal? allow all but highlight recommended
-      const isMatch = dish.categoria===meal;
-      const b=document.createElement("button");
-      b.type="button";
-      b.textContent = day + " " + MEAL_LABEL[meal];
-      if(isMatch) b.style.borderColor="#111"; else b.style.opacity="0.7";
-      b.addEventListener("click",()=>{
+  cont.style.gridTemplateColumns="1fr";
+
+  // helper: render un slot de comida
+  function makeMealSlot(day,meal){
+    const filled = state[day][meal];
+    const isMatch = dish.categoria===meal;
+    const div=document.createElement("div");
+    div.className="picker-slot " + (filled ? "filled" : "empty");
+    if(filled){
+      const existing = findDish(filled.dishId);
+      div.innerHTML = `<span style="display:flex;align-items:center;gap:8px"><span class="ocupado">✕ OCUPADO</span><span style="font-size:11px">${existing ? existing.nombre : 'platillo'}</span></span>`;
+      div.title="Ya tienes " + (existing ? existing.nombre : 'un platillo') + " en esta comida";
+      div.disabled=true;
+    } else {
+      div.innerHTML = `<span style="display:flex;align-items:center;gap:8px">+ ASIGNAR<span style="font-size:11px;font-weight:400">${MEAL_LABEL[meal]}</span></span>`;
+      div.title = isMatch ? "Recomendado para " + MEAL_LABEL[meal] : "Asignar a " + MEAL_LABEL[meal] + " de " + day;
+      div.addEventListener("click",()=>{
         state[day][meal] = { dishId: dish.id, ingredientes: cloneIng(dish.ingredientes), porciones: dish.porciones };
-        save(); picker.close();
+        save();
+        picker.close();
+        // feedback
+        setTimeout(()=> alert(`✓ "${dish.nombre}" asignado a ${day} ${MEAL_LABEL[meal]}`), 150);
       });
-      cont.appendChild(b);
+    }
+    return div;
+  }
+
+  // helper: render un día con acordeón
+  function makeDayRow(day, open){
+    const openSlots = MEALS.filter(m=> !state[day][m]).length;
+    const hasAvailable = openSlots > 0;
+    const summary=document.createElement("div");
+    summary.className="day-toggle" + (open ? " open" : "");
+    summary.innerHTML = `<span>${day}</span><span class="toggle-mark">${open ? '▾' : '▸'} <span class="toggle-count">${hasAvailable ? openSlots + ' libre' + (openSlots>1?'s':'') : 'completo'}</span></span>`;
+    const body=document.createElement("div");
+    body.className="day-body" + (open ? " expanded" : "");
+    const meals=document.createElement("div");
+    meals.className="day-meals";
+    MEALS.forEach(m=> meals.appendChild(makeMealSlot(day, m)));
+    body.appendChild(meals);
+
+    summary.addEventListener("click",()=>{
+      const isOpen = summary.classList.toggle("open");
+      body.classList.toggle("expanded", isOpen);
+      summary.querySelector(".toggle-mark").textContent = isOpen ? "▾ " : "▸ ";
+      summary.querySelector(".toggle-count").textContent = hasAvailable ? (isOpen ? '' : openSlots + ' libre' + (openSlots>1?'s':'')) + (isOpen ? '' : '') : "completo";
     });
+    const row=document.createElement("div");
+    row.className="day-row";
+    row.appendChild(summary);
+    row.appendChild(body);
+    return row;
+  }
+
+  // Render días: primer día con slot libre abierto
+  const firstFreeIdx = DAYS.findIndex(day => MEALS.some(m=> !state[day][m]));
+  const openIdx = firstFreeIdx === -1 ? 0 : firstFreeIdx;
+  DAYS.forEach((day,idx)=>{
+    cont.appendChild(makeDayRow(day, idx === openIdx));
   });
+
+  // Acciones al pie
+  const foot=document.createElement("div");
+  foot.className="picker-footer";
+  const gotoPlanner=document.createElement("button");
+  gotoPlanner.type="button";
+  gotoPlanner.className="btn-outline full";
+  gotoPlanner.textContent="Ir a Mi Semana →";
+  gotoPlanner.style.cssText="margin-top:12px;border:1px dashed var(--border)";
+  gotoPlanner.addEventListener("click",()=>{
+    picker.close();
+    pendingSlot = null;
+    switchView("planner");
+  });
+  foot.appendChild(gotoPlanner);
+  cont.appendChild(foot);
+
   picker.showModal();
 }
 

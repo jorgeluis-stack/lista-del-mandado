@@ -172,17 +172,34 @@ dialog::backdrop{background:rgba(0,0,0,0.45)}
 .picker-dialog{padding:20px;max-width:560px;max-height:90vh;overflow:auto}
 .picker-dialog form{max-height:85vh;display:flex;flex-direction:column;overflow:visible}
 .picker-sticky{position:sticky;top:0;z-index:2;background:var(--white);padding:0 0 8px;margin:-8px -8px 8px;border-bottom:1px solid var(--border)}
+.picker-sticky.hidden{display:none}
+.picker-dialog.picker-mode-catalog .picker-sticky{display:none}
 .picker-search-row{display:flex;gap:8px}
 .picker-search-row input{padding:10px 12px;border:1.6px solid var(--border);border-radius:999px;font-size:14px;background:var(--white);outline:none;transition:border-color .15s}
 .picker-search-row input:focus{border-color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,0.05)}
 .picker-sticky-meta{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
-.picker-days{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0;overflow-y:auto;max-height:55vh;overscroll-behavior:contain;padding-right:4px;flex:1;min-height:0}
+.picker-days{display:flex;flex-direction:column;gap:8px;margin:0;overflow-y:auto;min-height:0}
 .picker-days::-webkit-scrollbar{width:6px}
 .picker-days::-webkit-scrollbar-thumb{background:var(--border);border-radius:999px}
 .picker-days button{padding:12px;border:1px solid var(--border);background:var(--white);border-radius:10px;font-weight:700;font-size:13px}
 .picker-days button:hover{background:var(--black);color:var(--white)}
-/* cuando picker es lista 1 columna para MI SEMANA */
-.picker-days.single-col{grid-template-columns:1fr}
+/* picker day accordion */
+.day-row{border:1px solid var(--border);border-radius:10px;background:var(--white);overflow:hidden}
+.day-toggle{display:flex;justify-content:space-between;align-items:center;padding:12px;cursor:pointer;font-weight:700;font-size:14px;user-select:none}
+.day-toggle.open .toggle-mark{transform:rotate(0)}
+.toggle-mark{display:inline-block;transition:transform .15s}
+.day-toggle:not(.open) .toggle-mark{transform:rotate(0)}
+.day-count{font-size:11px;color:#757575;font-weight:400}
+.day-body{max-height:0;overflow:hidden;transition:max-height .25s ease;pointer-events:none}
+.day-body.expanded{max-height:400px;pointer-events:auto}
+.day-meals{display:flex;flex-direction:column;gap:6px;padding:10px 12px}
+.picker-slot{display:flex;align-items:center;gap:8px;padding:12px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+.picker-slot.empty{background:var(--light);border:1px solid var(--border);color:var(--black)}
+.picker-slot.empty:hover{background:#e8f5e9;border-color:var(--sage)}
+.picker-slot.filled{background:#f5f5f5;border:1px solid var(--border);color:#555;cursor:default}
+.picker-slot.filled .ocupado{color:#b00;font-weight:700}
+.picker-footer{position:sticky;bottom:0;background:var(--white);padding:8px 0;border-top:1px solid var(--border);margin-top:8px}
+.picker-cancel{cursor:pointer}
 /* EDITOR */
 .editor-dialog{max-width:720px;width:96%}
 .editor-inner{padding:18px;max-height:85vh;overflow:auto}
