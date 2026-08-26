@@ -402,18 +402,24 @@ function renderPlanner(){
 function openPickerForSlot(slotKey){
   const [day,meal]=slotKey.split("|");
   pendingDish = null;
-  // pendingSlot se setea solo si elige ir a Platillos, no aquí
   const picker=document.getElementById("dayPicker");
   document.getElementById("pickerTitle").textContent = `Elige ${MEAL_LABEL[meal]} para ${day}`;
   const dishNameEl=document.getElementById("pickerDishName");
-  dishNameEl.innerHTML = `Solo platillos de <strong>${meal}</strong> — incluye tu colección y lo traído de internet. <br><span style="font-size:12px;color:#757575">Tip: si no ves lo que buscas, ve al panel de Platillos donde está toda tu colección.</span>`;
+  dishNameEl.innerHTML = `Solo platillos de <strong>${MEAL_LABEL[meal]}</strong> — incluye tu colección y lo traído de internet. <br><span style="font-size:12px;color:#757575">Tip: si no ves lo que buscas, busca en mi colección o en internet.</span>`;
   const cont=document.getElementById("pickerDays");
   cont.innerHTML="";
   cont.style.gridTemplateColumns="1fr";
-  const all = getAllDishes();
-  const candidates = all.filter(d=> d.categoria===meal);
-  const list = candidates.length? candidates : all;
-  // helper para renderizar botón de platillo con badge origen
+
+  // --- datos base: todos los platillos (colección + internet previo) ---
+  let all = getAllDishes();
+  let candidates = all.filter(d=> d.categoria===meal);
+  let list = candidates.length ? candidates : all;
+
+  // --- contador ---
+  const countEl = document.getElementById("pickerCount");
+  countEl.textContent = all.length + " platillos en tu colección";
+
+  // --- builder de botones (reutilizable) ---
   function makeDishButton(d){
     const b=document.createElement("button");
     b.type="button";
@@ -428,11 +434,157 @@ function openPickerForSlot(slotKey){
     });
     return b;
   }
-  function appendDishButton(d, container){ container.appendChild(makeDishButton(d)); }
-  list.forEach(d=> appendDishButton(d, cont));
-  // Acciones al pie del picker: ver todos / ir a platillos / cancelar
+
+  // --- render de la lista principal ---
+  function renderList(data){
+    cont.innerHTML = "";
+    if(!data.length){
+      cont.innerHTML = `<div class="empty" style="grid-column:1/-1;padding:16px">No hay platillos que coincidan</div>`;
+      return;
+    }
+    data.forEach(d=> cont.appendChild(makeDishButton(d)));
+  }
+
+  // --- render inicial ---
+  renderList(list);
+
+  // --- buscador local en vivo ---
+  const searcher = document.getElementById("pickerSearch");
+  const netWrap = document.getElementById("pickerNetResults");
+  if(searcher){
+    let debounce=null;
+    searcher.addEventListener("input",()=>{
+      const q = searcher.value.trim().toLowerCase();
+      if(!q){ renderList(list); netWrap.innerHTML=""; countEl.textContent = all.length + " platillos en tu colección"; return; }
+      const filtered = all.filter(d=> d.nombre.toLowerCase().includes(q) || d.ingredientes.some(i=>i.nombre.toLowerCase().includes(q)));
+      renderList(filtered);
+      countEl.textContent = filtered.length + " resultado(s)";
+    });
+
+    // buscar en internet desde el picker
+    document.getElementById("pickerSearchNet").addEventListener("click", async ()=>{
+      const q = searcher.value.trim();
+      if(q.length < 2){
+        netWrap.innerHTML = `<span style="font-size:11px;color:#757575">Escribe al menos 2 caracteres</span>`;
+        return;
+      }
+      netWrap.innerHTML = `<span style="font-size:11px;color:#757575">🔎 Buscando "${q}" en internet…</span>`;
+      // reutilizar la misma lógica de searchInternet pero apuntando a netWrap interno
+      await runPickerSearchNet(q);
+    });
+  }
+
+  // --- botón crear ---
+  document.getElementById("pickerCreate").addEventListener("click", ()=>{
+    // abrir "Crear mi platillo" sin cerrar el picker: tras crear, se reasigna al slot
+    pendingSlot = slotKey;           // recordar contexto
+    updatePendingBanner();
+    document.getElementById("createDishDialog").showModal();
+  });
+
+  // --- render de resultados internet dentro del picker ---
+  async function runPickerSearchNet(q){
+    try{
+      netWrap.innerHTML = `<span style="font-size:11px;color:#757575">🔎 Buscando "${q}" en recetario…</span>`;
+      const queryEn = translateQuery(q);
+      const queriesToTry = [q, queryEn];
+      const words = q.trim().split(/\s+/);
+      if(q.trim().split(/\s+/).length > 1){
+        words.forEach(w=> queriesToTry.push(translateQuery(w)));
+      }
+      let meals=null;
+      for(const qq of [...new Set(queriesToTry)]){
+        meals = await fetchMealDB(qq);
+        if(meals) break;
+      }
+      if(!meals){
+        // fallback por ingrediente
+        for(const w of words){
+          try{
+            const r2=await fetch("https://www.themealdb.com/api/json/v1/1/filter.php?i="+encodeURIComponent(w));
+            const d2=await r2.json();
+            if(d2.meals && d2.meals.length){
+              meals=[];
+              for(const mm of d2.meals.slice(0,4)){
+                const r3=await fetch("https://www.themealdb.com/api/json/v1/1/lookup.php?i="+mm.idMeal);
+                const d3=await r3.json();
+                if(d3.meals) meals.push(d3.meals[0]);
+              }
+              break;
+            }
+          }catch{}
+        }
+      }
+      const mexicanMeals = await fetchMexicanFiltered(q, queryEn);
+      let combined=[]; const seen=new Set();
+      const pushU=(arr)=>{ if(!arr) return; arr.forEach(m=>{ const key=m.idMeal||m.strMeal; if(!seen.has(key)){ seen.add(key); combined.push(m); } }); };
+      pushU(meals); pushU(mexicanMeals);
+      if(!combined.length){ netWrap.innerHTML=`<span style="font-size:11px;color:#757575">Sin resultados de internet. Prueba otro término o crea tu platillo.</span>`; return; }
+
+      // parsear ingredientes igual que searchInternet
+      const parsed = combined.slice(0,8).map(m=>{
+        const ingredientes=[];
+        for(let i=1;i<=20;i++){
+          const ing=m["strIngredient"+i]; const meas=m["strMeasure"+i];
+          if(ing && ing.trim()){
+            const qty=parseFloat(meas)||1;
+            const unidadRaw = meas && meas.includes("g") ? "g" : meas && meas.toLowerCase().includes("ml") ? "ml" : (meas||"pzas").trim()||"pzas";
+            const unidad = shouldTranslate() ? translateUnitEs(unidadRaw) : unidadRaw;
+            const nombreEn = ing.trim();
+            const nombre = translateIngredientEs(nombreEn);
+            const catEn=nombreEn.toLowerCase();
+            const cat = /chicken|beef|pork|salmon|fish|egg|shrimp|pollo|res|cerdo|salmón|pescado|huevo|camarón/i.test(catEn) ? "Proteína" : /cheese|milk|cream|parmesan|queso|leche|crema/i.test(catEn) ? "Lácteos" : /flour|sugar|rice|pasta|oil|harina|azúcar|arroz/i.test(catEn) ? "Abarrotes" : "Verduras";
+            ingredientes.push({nombre, cantidad:isNaN(qty)?1:qty, unidad, cat});
+          }
+        }
+        const cat = m.strCategory && /breakfast/i.test(m.strCategory) ? "desayuno" : /dessert|starter/i.test(m.strCategory) ? "cena" : "comida";
+        const nombreEs = translateDishEs(m.strMeal);
+        return {
+          id: 10000 + Math.floor(Math.random()*90000),
+          nombre: nombreEs, categoria: cat, tiempo:"30 min", porciones:2,
+          veg: !/chicken|beef|pork|fish|salmon|shrimp|pollo|res|cerdo|salmón|pescado|camarón/i.test(m.strMeal + ingredientes.map(x=>x.nombre).join(" ")),
+          img: m.strMealThumb || "https://images.unsplash.com/photo-1543353071-873f17a7a088?w=600",
+          ingredientes: ingredientes.length ? ingredientes : [{nombre:"Ingrediente principal",cantidad:200,unidad:"g",cat:"Abarrotes"}],
+          origen:"internet", _pickerTemp:true
+        };
+      });
+
+      // agregar a netDishes (persistencia parcial) y re-render
+      parsed.forEach(p=>{ netDishes.push(p); all.push(p); });
+      const withBadge = parsed.map(p=>({...p, id: p.id})); // ya parseado arriba
+      let html='<div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:6px">';
+      parsed.forEach(p=>{
+        const el=document.createElement("button");
+        el.type="button";
+        el.style.cssText="text-align:left;display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--accent);padding:10px;border-radius:10px;font-size:13px";
+        el.innerHTML=`<img src="${p.img}" onerror="this.onerror=null;this.src=DEFAULT_IMG" style="width:36px;height:36px;object-fit:cover;border-radius:6px">
+          <span><strong style="display:block;color:var(--accent)">${p.nombre}</strong>
+          <span style="font-size:11px;color:#757575">internet • ${p.tiempo} • ${p.porciones} pers.</span></span>`;
+        el.addEventListener("click",()=>{
+          state[day][meal]={ dishId:p.id, ingredientes:cloneIng(p.ingredientes), porciones:p.porciones };
+          // mantener en colección: marcar como custom si no proviene de supabase
+          if(!customDishes.find(x=>x.id===p.id)) { customDishes.push({...p}); saveCustom(); }
+          save(); picker.close();
+          setTimeout(()=>alert(`✓ "${p.nombre}" asignado a ${day} ${MEAL_LABEL[meal]}`),150);
+        });
+        html+=el.outerHTML;
+      });
+      html+='</div>';
+      netWrap.innerHTML=html;
+      countEl.textContent = all.length + " platillos";
+      // si el buscador está activo, re-render con el query
+      if(searcher.value.trim()){
+        const qS=searcher.value.trim().toLowerCase();
+        renderList(all.filter(d=> d.nombre.toLowerCase().includes(qS) || d.ingredientes.some(i=>i.nombre.toLowerCase().includes(qS))));
+      }
+    }catch(e){
+      netWrap.innerHTML=`<span style="font-size:11px;color:#757575">Error al buscar en internet. Verifica conexión o usa "Crear mi platillo".</span>`;
+    }
+  }
+
+  // --- Acciones al pie del picker ---
   const actions = document.createElement("div");
-  actions.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-top:4px";
+  actions.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-top:8px";
   if(candidates.length && candidates.length !== all.length){
     const more=document.createElement("button");
     more.type="button";
@@ -440,8 +592,9 @@ function openPickerForSlot(slotKey){
     more.style.cssText="background:#f5f5f5;border:1px dashed var(--border);padding:10px;border-radius:10px;font-weight:700;font-size:12px";
     more.addEventListener("click",()=>{
       const missing = all.filter(x=> !candidates.some(c=> c.id===x.id));
-      missing.forEach(d=> cont.insertBefore(makeDishButton(d), actions));
-      more.remove();
+      cont.innerHTML="";
+      [...candidates, ...missing].forEach(d=> cont.appendChild(makeDishButton(d)));
+      countEl.textContent = all.length + " platillos en tu colección";
     });
     actions.appendChild(more);
   }

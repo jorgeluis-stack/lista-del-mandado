@@ -16,14 +16,17 @@
 
  <!-- Header -->
  <header class="header" id="header">
-   <div class="header-inner container">
-     <a class="logo" href="#">
-       <svg width="58" height="20" viewBox="0 0 58 20" fill="none"><path d="M2 12.5C8 2 28 0 42 7C30 9 14 14 2 12.5Z" fill="#111"/><text x="46" y="13" font-size="6" font-weight="900" fill="#111" letter-spacing="0.6">®</text></svg>
-       <span class="logo-text">LISTA<span class="logo-dot">.</span></span>
-     </a>
+    <div class="header-inner container">
+      <div class="header-left">
+        <button class="hamburger" id="hamburger" aria-label="Abrir menú">☰</button>
+      </div>
+      <a class="logo" href="#">
+        <svg width="58" height="20" viewBox="0 0 58 20" fill="none"><path d="M2 12.5C8 2 28 0 42 7C30 9 14 14 2 12.5Z" fill="#111"/><text x="46" y="13" font-size="6" font-weight="900" fill="#111" letter-spacing="0.6">®</text></svg>
+        <span class="logo-text">LISTA<span class="logo-dot">.</span></span>
+      </a>
 
-     <!-- Desktop Nav -->
-     <nav class="nav" id="mainNav">
+      <!-- Desktop Nav -->
+      <nav class="nav" id="mainNav">
        <ul class="nav__list">
          <li class="nav__item"><button class="nav-link active" data-view="planner">MI SEMANA</button></li>
          <li class="nav__item has-mega" id="catalogoParent">
@@ -47,13 +50,12 @@
          </li>
          <li class="nav__item"><button class="nav-link" data-view="lista">LISTA DEL MANDADO <span class="badge" id="badgeCount">0</span></button></li>
        </ul>
-     </nav>
+       </nav>
 
-     <div class="header-actions">
-       <button class="icon-btn" id="btnClear" title="Limpiar semana">↺</button>
-       <button class="btn-black" id="btnPrint">IMPRIMIR LISTA</button>
-       <button class="hamburger" id="hamburger" aria-label="Abrir menú">☰</button>
-     </div>
+       <div class="header-actions">
+        <button class="icon-btn" id="btnClear" title="Limpiar semana">↺</button>
+        <button class="btn-black" id="btnPrint">IMPRIMIR LISTA</button>
+      </div>
    </div>
    <div class="header-sub">
      <span>Mi cocina semanal</span>
@@ -91,7 +93,7 @@
     <p class="hero-desc">Elige desayuno, comida y cena para cada día y ajusta los ingredientes a tu gusto y a lo que hay en casa. Tu lista del mandado se arma sola, consolidando lo que se repite.</p>
     <div class="hero-ctas">
       <button class="btn-black large" data-view="catalogo">EXPLORAR PLATILLOS</button>
-      <button class="btn-outline large" onclick="document.getElementById('planner').scrollIntoView({behavior:'smooth'})">VER MI SEMANA</button>
+      <button class="btn-outline large" data-view="planner">VER MI SEMANA</button>
     </div>
   </div>
   <div class="hero-image">
@@ -207,14 +209,28 @@
   <div class="detail-inner" id="detailInner"></div>
 </dialog>
 
-<dialog id="dayPicker" class="picker-dialog">
-  <form method="dialog">
-    <h3 id="pickerTitle">¿Dónde lo agregamos?</h3>
-    <p id="pickerDishName" style="font-size:13px;color:var(--grey);margin:6px 0 4px;line-height:1.4"></p>
-    <div class="picker-days" id="pickerDays"></div>
-    <button class="btn-outline full" value="close" style="margin-top:12px">✕ CANCELAR</button>
-  </form>
-</dialog>
+  <dialog id="dayPicker" class="picker-dialog">
+    <form method="dialog">
+      <h3 id="pickerTitle">¿Dónde lo agregamos?</h3>
+      <p id="pickerDishName" style="font-size:13px;color:var(--grey);margin:6px 0 4px;line-height:1.4"></p>
+
+      <!-- Header sticky con buscador + crear -->
+      <div class="picker-sticky">
+        <div class="picker-search-row">
+          <input id="pickerSearch" type="search" placeholder="Buscar en mi colección...">
+          <button id="pickerSearchNet" type="button" class="search-go" title="Buscar en internet" aria-label="Buscar en internet">↗</button>
+        </div>
+        <div class="picker-sticky-meta">
+          <span id="pickerCount" style="font-size:12px;color:#757575"></span>
+          <button id="pickerCreate" type="button" class="btn-outline small">Crear mi platillo</button>
+        </div>
+        <div id="pickerNetResults" style="margin-top:8px"></div>
+      </div>
+
+      <div class="picker-days" id="pickerDays"></div>
+      <button class="btn-outline full" value="close" style="margin-top:12px">✕ CANCELAR</button>
+    </form>
+  </dialog>
 
 <dialog id="ingredientEditor" class="editor-dialog">
   <div class="editor-inner">
