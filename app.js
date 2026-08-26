@@ -796,6 +796,13 @@ function openPickerForCatalog(dishId){
     cont.appendChild(makeDayRow(day, idx === openIdx, idx));
   });
 
+   // Apertura inicial: el día libre se abre ya visible con las 3 comidas
+   // (scrollIntoView garantiza Cena no quede cortada debajo del viewport)
+  requestAnimationFrame(()=>{
+    const firstDayRow=document.querySelector(`.day-row[data-day="${DAYS[openIdx]}"]`);
+    if(firstDayRow) firstDayRow.scrollIntoView({block:"nearest",behavior:"smooth"});
+  });
+
    // Acciones al pie
   const foot=document.createElement("div");
   foot.className="picker-footer";
